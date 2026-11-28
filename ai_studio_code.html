@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Study Awake Guard</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #111622;
+      --surface-2: #182032;
+      --border: #243049;
+      --text: #eef2ff;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.28);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.28);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.45);
+      --blue: #60a5fa;
+      --blue-glow: rgba(96, 165, 250, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      transition: background-color 0.2s ease;
+    }
+
+    body.alarm-flash {
+      animation: bgPulse 0.6s infinite alternate;
+    }
+
+    @keyframes bgPulse {
+      from { background-color: #07090e; }
+      to { background-color: #2c080b; }
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .wake-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .wake-pill.active {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    /* Status + Clock Card */
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .status-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .status-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status-badge.focused { color: var(--green); }
+    .status-badge.focused .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    .status-badge.drowsy { color: var(--amber); }
+    .status-badge.drowsy .status-dot {
+      background: var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+    }
+
+    .status-badge.alarm { color: var(--red); }
+    .status-badge.alarm .status-dot {
+      background: var(--red);
+      box-shadow: 0 0 14px var(--red);
+    }
+
+    .status-badge.away { color: var(--blue); }
+    .status-badge.away .status-dot {
+      background: var(--blue);
+      box-shadow: 0 0 12px var(--blue);
+    }
+
+    .clock-wrap {
+      text-align: right;
+    }
+
+    .clock-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* Camera Viewport */
+    .video-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #04060a;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .video-card.focused {
+      border-color: rgba(16, 185, 129, 0.65);
+      box-shadow: 0 0 24px var(--green-glow);
+    }
+
+    .video-card.drowsy {
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 0 24px var(--amber-glow);
+    }
+
+    .video-card.alarm {
+      border-color: var(--red);
+      box-shadow: 0 0 32px var(--red-glow);
+    }
+
+    .video-card.away {
+      border-color: rgba(96, 165, 250, 0.6);
+      box-shadow: 0 0 20px var(--blue-glow);
+    }
+
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      background: radial-gradient(circle at center, #111827 0%, #06080d 100%);
+      z-index: 2;
+    }
+
+    .video-placeholder.hidden {
+      display: none;
+    }
+
+    .video-placeholder .cam-emoji {
+      font-size: 2.2rem;
+    }
+
+    /* Live Detection Meters inside video bottom */
+    .hud-overlay {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      gap: 8px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hud-overlay.hidden {
+      display: none;
+    }
+
+    .meter-box {
+      flex: 1;
+      background: rgba(7, 9, 14, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .meter-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--amber);
+      border-radius: 999px;
+      transition: width 0.08s linear, background-color 0.15s ease;
+    }
+
+    .meter-fill.danger {
+      background: var(--red);
+    }
+
+    /* Away Banner inside video */
+    .away-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      z-index: 4;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .away-overlay.hidden {
+      display: none;
+    }
+
+    .away-overlay h2 {
+      color: var(--blue);
+      font-size: 1.25rem;
+    }
+
+    .away-overlay p {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Big Red I'M AWAKE Button */
+    .awake-btn {
+      display: none;
+      width: 100%;
+      padding: 20px 18px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.55);
+      animation: pulseBtn 0.7s infinite alternate;
+    }
+
+    .awake-btn.visible {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .awake-sub {
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.92;
+      letter-spacing: 0;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.025); }
+    }
+
+    /* Controls Card */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .slider-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .slider-value {
+      font-size: 0.82rem;
+      color: #93c5fd;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .slider-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #032117;
+    }
+
+    .btn-stop {
+      background: var(--surface-2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px;
+      font-size: 0.85rem;
+    }
+
+    .info-line {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .info-line.error {
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">👁️</div>
+        <div>
+          <h1>Study Awake Guard</h1>
+          <p>Private on-device eye &amp; head monitor</p>
+        </div>
+      </div>
+      <div id="wakePill" class="wake-pill">Screen Lock: Off</div>
+    </header>
+
+    <section class="top-bar">
+      <div class="status-wrap">
+        <span class="status-label">Status</span>
+        <div id="statusBadge" class="status-badge">
+          <span class="status-dot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+      <div class="clock-wrap">
+        <span class="status-label">Study Clock</span>
+        <div id="studyClock" class="clock-value">00:00:00</div>
+      </div>
+    </section>
+
+    <section id="videoCard" class="video-card">
+      <video id="webcam" playsinline muted autoplay></video>
+      <canvas id="overlayCanvas"></canvas>
+
+      <div id="videoPlaceholder" class="video-placeholder">
+        <div class="cam-emoji">📷</div>
+        <strong id="placeholderTitle">Camera is off</strong>
+        <span id="placeholderSub">Click Start to allow front camera access and begin your study session.</span>
+      </div>
+
+      <div id="awayOverlay" class="away-overlay hidden">
+        <h2>Away from Desk</h2>
+        <p>No face detected for 5+ seconds. Alarm paused &amp; study clock on hold.</p>
+      </div>
+
+      <div id="hudOverlay" class="hud-overlay hidden">
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>Eyes Closed</span>
+            <span id="eyeTimerLabel">0.0 / 2.5s</span>
+          </div>
+          <div class="meter-track">
+            <div id="eyeBar" class="meter-fill"></div>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>Head Drop</span>
+            <span id="headTimerLabel">0.0 / 3.0s</span>
+          </div>
+          <div class="meter-track">
+            <div id="headBar" class="meter-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <button id="awakeBtn" class="awake-btn" type="button">
+      <span>I'M AWAKE</span>
+      <span id="awakeSub" class="awake-sub">Tap to stop alarm — or keep eyes open for 1.5s</span>
+    </button>
+
+    <section class="controls-card">
+      <div>
+        <div class="slider-header">
+          <label class="slider-title" for="timerSlider">Sleep Alert Timer</label>
+          <span id="sliderValue" class="slider-value">Eyes: 2.5s | Head: 3.0s</span>
+        </div>
+        <input id="timerSlider" type="range" min="1.5" max="5.0" step="0.5" value="2.5" />
+        <div class="slider-hint">
+          <span>Faster alert (1.5s)</span>
+          <span>Relaxed (5.0s)</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="toggleBtn" class="btn btn-start" type="button">Start</button>
+        <button id="recalibrateBtn" class="btn btn-secondary" type="button" title="Reset your upright head posture" disabled>
+          Set Posture
+        </button>
+      </div>
+
+      <p id="messageLine" class="info-line">
+        Loading face detection model... Stay on HTTPS or localhost for camera access.
+      </p>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      FilesetResolver,
+      FaceLandmarker
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
+
+    // DOM Elements
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlayCanvas");
+    const ctx = canvas.getContext("2d");
+    const videoCard = document.getElementById("videoCard");
+    const videoPlaceholder = document.getElementById("videoPlaceholder");
+    const placeholderTitle = document.getElementById("placeholderTitle");
+    const placeholderSub = document.getElementById("placeholderSub");
+    const awayOverlay = document.getElementById("awayOverlay");
+    const hudOverlay = document.getElementById("hudOverlay");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const statusText = document.getElementById("statusText");
+    const studyClockEl = document.getElementById("studyClock");
+    const wakePill = document.getElementById("wakePill");
+
+    const eyeTimerLabel = document.getElementById("eyeTimerLabel");
+    const headTimerLabel = document.getElementById("headTimerLabel");
+    const eyeBar = document.getElementById("eyeBar");
+    const headBar = document.getElementById("headBar");
+
+    const awakeBtn = document.getElementById("awakeBtn");
+    const awakeSub = document.getElementById("awakeSub");
+    const timerSlider = document.getElementById("timerSlider");
+    const sliderValue = document.getElementById("sliderValue");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const recalibrateBtn = document.getElementById("recalibrateBtn");
+    const messageLine = document.getElementById("messageLine");
+
+    // Constants
+    const AWAY_TIMEOUT_MS = 5000;       // 5s no face -> Away from Desk (no alarm)
+    const AUTO_STOP_EYES_MS = 1500;     // 1.5s eyes open -> auto-stop alarm
+    const MANUAL_COOLDOWN_MS = 2000;    // 2s grace after clicking I'M AWAKE
+
+    // App State
+    let faceLandmarker = null;
+    let modelLoadingPromise = null;
+    let stream = null;
+    let isRunning = false;
+    let rafId = null;
+    let lastVideoTime = -1;
+    let lastFrameTs = 0;
+
+    // Thresholds (controlled by slider)
+    let eyesThresholdMs = 2500;
+    let headThresholdMs = 3000;
+
+    // Detection Timers (ms)
+    let eyesClosedMs = 0;
+    let headDroppedMs = 0;
+    let eyesOpenDuringAlarmMs = 0;
+    let noFaceMs = 0;
+    let cooldownUntilTs = 0;
+
+    // Posture Calibration
+    let baselinePitchDeg = null;
+    let calibrationSamples = [];
+
+    // Study Clock
+    let activeStudyMs = 0;
+
+    // Alarm / Audio / WakeLock
+    let isAlarming = false;
+    let audioCtx = null;
+    let alarmInterval = null;
+    let vibrateInterval = null;
+    let wakeLock = null;
+
+    // ---------------------------------------------------------
+    // 1. Initialize MediaPipe FaceLandmarker
+    // ---------------------------------------------------------
+    async function initFaceLandmarker() {
+      if (faceLandmarker) return faceLandmarker;
+      if (modelLoadingPromise) return modelLoadingPromise;
+
+      modelLoadingPromise = (async () => {
+        try {
+          setMessage("Loading AI vision model (first load ~3.6 MB)...");
+          const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm"
+          );
+
+          const modelUrl =
+            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+          try {
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+              outputFaceBlendshapes: true,
+              runningMode: "VIDEO",
+              numFaces: 1
+            });
+          } catch (gpuErr) {
+            console.warn("GPU delegate unavailable, falling back to CPU:", gpuErr);
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+              outputFaceBlendshapes: true,
+              runningMode: "VIDEO",
+              numFaces: 1
+            });
+          }
+
+          setMessage("AI vision model ready. Click Start when ready to study.");
+          return faceLandmarker;
+        } catch (err) {
+          console.error("Failed to load FaceLandmarker:", err);
+          modelLoadingPromise = null;
+          setMessage("Could not load face detection model. Check your internet connection.", true);
+          throw err;
+        }
+      })();
+
+      return modelLoadingPromise;
+    }
+
+    // Preload model immediately in background
+    initFaceLandmarker().catch(() => {});
+
+    // ---------------------------------------------------------
+    // 2. Wake Lock API (Keep Screen Awake)
+    // ---------------------------------------------------------
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator)) {
+        wakePill.textContent = "Screen Lock: Unsupported";
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakePill.textContent = "Screen Awake: On";
+        wakePill.classList.add("active");
+        wakeLock.addEventListener("release", () => {
+          if (!isRunning) {
+            wakePill.textContent = "Screen Lock: Off";
+            wakePill.classList.remove("active");
+          }
+        });
+      } catch (err) {
+        console.warn("Wake Lock failed:", err);
+        wakePill.textContent = "Screen Awake: Blocked";
+        wakePill.classList.remove("active");
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try {
+          await wakeLock.release();
+        } catch {}
+        wakeLock = null;
+      }
+      wakePill.textContent = "Screen Lock: Off";
+      wakePill.classList.remove("active");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isRunning) {
+        requestWakeLock();
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 3. Loud Repeating Siren (Web Audio API)
+    // ---------------------------------------------------------
+    function unlockAudio() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      // Play a tiny silent buffer so iOS/mobile Safari unlocks audio permanently
+      const buffer = audioCtx.createBuffer(1, 1, 22050);
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+      source.start(0);
+    }
+
+    function playSirenBurst() {
+      if (!audioCtx) return;
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const compressor = audioCtx.createDynamicsCompressor();
+
+      osc1.type = "sawtooth";
+      osc2.type = "square";
+
+      // Urgent alternating high-low siren sweep over 0.55s
+      osc1.frequency.setValueAtTime(760, now);
+      osc1.frequency.linearRampToValueAtTime(1420, now + 0.27);
+      osc1.frequency.linearRampToValueAtTime(760, now + 0.55);
+
+      osc2.frequency.setValueAtTime(380, now);
+      osc2.frequency.linearRampToValueAtTime(710, now + 0.27);
+      osc2.frequency.linearRampToValueAtTime(380, now + 0.55);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.85, now + 0.03);
+      gain.gain.setValueAtTime(0.85, now + 0.50);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.57);
+      osc2.stop(now + 0.57);
+    }
+
+    function startAlarm(reason) {
+      if (isAlarming) return;
+      isAlarming = true;
+      eyesOpenDuringAlarmMs = 0;
+
+      document.body.classList.add("alarm-flash");
+      awakeBtn.classList.add("visible");
+      setStatus("alarm", `ALARM! ${reason}`);
+      awakeSub.textContent = "Tap to stop alarm — or open your eyes for 1.5s";
+
+      playSirenBurst();
+      alarmInterval = setInterval(playSirenBurst, 600);
+
+      if ("vibrate" in navigator) {
+        navigator.vibrate([450, 150]);
+        vibrateInterval = setInterval(() => navigator.vibrate([450, 150]), 650);
+      }
+    }
+
+    function stopAlarm(withCooldown = true) {
+      if (!isAlarming) return;
+      isAlarming = false;
+
+      clearInterval(alarmInterval);
+      clearInterval(vibrateInterval);
+      alarmInterval = null;
+      vibrateInterval = null;
+      if ("vibrate" in navigator) navigator.vibrate(0);
+
+      document.body.classList.remove("alarm-flash");
+      awakeBtn.classList.remove("visible");
+
+      eyesClosedMs = 0;
+      headDroppedMs = 0;
+      eyesOpenDuringAlarmMs = 0;
+
+      if (withCooldown) {
+        cooldownUntilTs = performance.now() + MANUAL_COOLDOWN_MS;
+      }
+
+      if (isRunning) {
+        setStatus("focused", "Focused");
+      }
+    }
+
+    awakeBtn.addEventListener("click", () => {
+      stopAlarm(true);
+    });
+
+    // ---------------------------------------------------------
+    // 4. Landmark Geometry Helpers (Eyes & Head Pitch)
+    // ---------------------------------------------------------
+    function dist2D(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return Math.hypot(dx, dy);
+    }
+
+    function computeEyeAspectRatio(lm) {
+      // Left eye landmarks
+      const lVert = dist2D(lm[160], lm[144]) + dist2D(lm[158], lm[153]);
+      const lHoriz = dist2D(lm[33], lm[133]) || 0.0001;
+      const earL = lVert / (2 * lHoriz);
+
+      // Right eye landmarks
+      const rVert = dist2D(lm[385], lm[380]) + dist2D(lm[387], lm[373]);
+      const rHoriz = dist2D(lm[362], lm[263]) || 0.0001;
+      const earR = rVert / (2 * rHoriz);
+
+      return (earL + earR) / 2;
+    }
+
+    function computeHeadAngles(lm) {
+      // Forehead top (10) vs Chin (152)
+      const dy = lm[152].y - lm[10].y;
+      const dz = lm[152].z - lm[10].z;
+      const pitchDeg = Math.atan2(dz, Math.max(dy, 0.01)) * (180 / Math.PI);
+
+      // Sideways head tilt using outer eye corners (33, 263)
+      const rollDeg = Math.abs(
+        Math.atan2(lm[263].y - lm[33].y, lm[263].x - lm[33].x) * (180 / Math.PI)
+      );
+
+      return { pitchDeg, rollDeg };
+    }
+
+    function getBlinkScore(blendshapes) {
+      if (!blendshapes || !blendshapes.length) return 0;
+      const cats = blendshapes[0].categories;
+      let left = 0;
+      let right = 0;
+      for (const c of cats) {
+        if (c.categoryName === "eyeBlinkLeft") left = c.score;
+        else if (c.categoryName === "eyeBlinkRight") right = c.score;
+      }
+      return (left + right) / 2;
+    }
+
+    // Subtle visual tracking overlay on canvas
+    function drawTrackingOverlay(lm, eyesClosed, headDropped) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const eyeIndices = [33, 133, 159, 145, 362, 263, 386, 374];
+      ctx.fillStyle = eyesClosed ? "#ef4444" : "#10b981";
+      for (const idx of eyeIndices) {
+        const pt = lm[idx];
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Nose & forehead posture indicator
+      ctx.fillStyle = headDropped ? "#f59e0b" : "#60a5fa";
+      for (const idx of [10, 1, 152]) {
+        const pt = lm[idx];
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. Main Detection Loop
+    // ---------------------------------------------------------
+    function processLoop(now) {
+      if (!isRunning) return;
+
+      const dt = lastFrameTs ? Math.min(now - lastFrameTs, 250) : 0;
+      lastFrameTs = now;
+
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+        }
+
+        let results = null;
+        try {
+          results = faceLandmarker.detectForVideo(video, now);
+        } catch (err) {
+          console.warn("Frame detection skipped:", err);
+        }
+
+        const hasFace = results && results.faceLandmarks && results.faceLandmarks.length > 0;
+
+        if (!hasFace) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          noFaceMs += dt;
+
+          // If user left desk for 5 seconds -> show Away from Desk & do NOT ring alarm
+          if (noFaceMs >= AWAY_TIMEOUT_MS) {
+            eyesClosedMs = 0;
+            headDroppedMs = 0;
+            awayOverlay.classList.remove("hidden");
+            if (isAlarming) {
+              stopAlarm(false);
+            }
+            setStatus("away", "Away from Desk");
+          } else if (!isAlarming) {
+            // Brief absence (< 5s): decay drowsiness timers gently, don't alarm
+            eyesClosedMs = Math.max(0, eyesClosedMs - dt * 1.5);
+            headDroppedMs = Math.max(0, headDroppedMs - dt * 1.5);
+            const leftSec = ((AWAY_TIMEOUT_MS - noFaceMs) / 1000).toFixed(1);
+            setStatus("away", `Face not visible (${leftSec}s)`);
+          }
+        } else {
+          // Face is visible
+          noFaceMs = 0;
+          awayOverlay.classList.add("hidden");
+
+          // Advance study clock while present at desk
+          activeStudyMs += dt;
+          updateClockUI();
+
+          const lm = results.faceLandmarks[0];
+          const avgBlink = getBlinkScore(results.faceBlendshapes);
+          const avgEAR = computeEyeAspectRatio(lm);
+          const { pitchDeg, rollDeg } = computeHeadAngles(lm);
+
+          // Establish upright baseline during first ~20 frames
+          if (baselinePitchDeg === null) {
+            calibrationSamples.push(pitchDeg);
+            if (calibrationSamples.length >= 20) {
+              const avg =
+                calibrationSamples.reduce((s, v) => s + v, 0) / calibrationSamples.length;
+              // Clamp baseline so starting while looking down doesn't break detection
+              baselinePitchDeg = Math.max(-12, Math.min(14, avg));
+            }
+          }
+
+          const refPitch = baselinePitchDeg ?? 2;
+          const pitchDrop = pitchDeg - refPitch;
+
+          // Eye & Head states with hysteresis
+          const eyesClosed = avgBlink > 0.52 || (avgEAR < 0.175 && avgBlink > 0.30);
+          const eyesClearlyOpen = avgBlink < 0.38 && avgEAR > 0.20;
+          const headDropped = (pitchDrop > 16 && pitchDeg > 18) || pitchDeg > 28 || rollDeg > 28;
+
+          drawTrackingOverlay(lm, eyesClosed, headDropped);
+
+          if (isAlarming) {
+            // Auto-stop if eyes stay open for 1.5 seconds
+            if (eyesClearlyOpen) {
+              eyesOpenDuringAlarmMs += dt;
+              const rem = Math.max(0, (AUTO_STOP_EYES_MS - eyesOpenDuringAlarmMs) / 1000).toFixed(1);
+              awakeSub.textContent = `Keep eyes open to auto-stop: ${rem}s`;
+              if (eyesOpenDuringAlarmMs >= AUTO_STOP_EYES_MS) {
+                stopAlarm(true);
+              }
+            } else {
+              eyesOpenDuringAlarmMs = Math.max(0, eyesOpenDuringAlarmMs - dt * 2);
+              awakeSub.textContent = "Tap to stop alarm — or open your eyes for 1.5s";
+            }
+          } else if (now >= cooldownUntilTs) {
+            // Accumulate or reset eye-closure timer
+            if (eyesClosed) {
+              eyesClosedMs += dt;
+            } else {
+              eyesClosedMs = Math.max(0, eyesClosedMs - dt * 2.5);
+            }
+
+            // Accumulate or reset head-drop timer
+            if (headDropped) {
+              headDroppedMs += dt;
+            } else {
+              headDroppedMs = Math.max(0, headDroppedMs - dt * 2.5);
+            }
+
+            // Update status & check triggers
+            if (eyesClosedMs >= eyesThresholdMs) {
+              startAlarm("Eyes closed");
+            } else if (headDroppedMs >= headThresholdMs) {
+              startAlarm("Head dropped");
+            } else if (eyesClosedMs > 450 || headDroppedMs > 450) {
+              setStatus("drowsy", "Drowsy");
+            } else {
+              setStatus("focused", "Focused");
+            }
+          }
+        }
+
+        updateMetersUI();
+      }
+
+      rafId = requestAnimationFrame(processLoop);
+    }
+
+    // ---------------------------------------------------------
+    // 6. Start / Stop Session Controls
+    // ---------------------------------------------------------
+    async function startGuard() {
+      toggleBtn.disabled = true;
+      setMessage("Starting camera & loading AI tracker...");
+      unlockAudio();
+
+      try {
+        await initFaceLandmarker();
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        // Reset session counters
+        isRunning = true;
+        lastVideoTime = -1;
+        lastFrameTs = performance.now();
+        eyesClosedMs = 0;
+        headDroppedMs = 0;
+        eyesOpenDuringAlarmMs = 0;
+        noFaceMs = 0;
+        cooldownUntilTs = 0;
+        baselinePitchDeg = null;
+        calibrationSamples = [];
+
+        videoPlaceholder.classList.add("hidden");
+        awayOverlay.classList.add("hidden");
+        hudOverlay.classList.remove("hidden");
+
+        toggleBtn.textContent = "Stop";
+        toggleBtn.classList.remove("btn-start");
+        toggleBtn.classList.add("btn-stop");
+        toggleBtn.disabled = false;
+        recalibrateBtn.disabled = false;
+
+        setStatus("focused", "Focused");
+        setMessage("Monitoring active. Keep your face in view while studying.");
+        await requestWakeLock();
+
+        rafId = requestAnimationFrame(processLoop);
+      } catch (err) {
+        console.error("Start failed:", err);
+        stopGuard();
+        const isPermission =
+          err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+        placeholderTitle.textContent = isPermission ? "Camera Permission Denied" : "Camera Unavailable";
+        placeholderSub.textContent = isPermission
+          ? "Please allow front camera access in your browser settings and try again."
+          : "Ensure no other app is using your camera and the page is on HTTPS or localhost.";
+        setMessage(placeholderSub.textContent, true);
+      }
+    }
+
+    function stopGuard() {
+      isRunning = false;
+      stopAlarm(false);
+
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      videoPlaceholder.classList.remove("hidden");
+      awayOverlay.classList.add("hidden");
+      hudOverlay.classList.add("hidden");
+
+      placeholderTitle.textContent = "Camera is off";
+      placeholderSub.textContent = "Click Start to allow front camera access and resume studying.";
+
+      toggleBtn.textContent = "Start";
+      toggleBtn.classList.remove("btn-stop");
+      toggleBtn.classList.add("btn-start");
+      toggleBtn.disabled = false;
+      recalibrateBtn.disabled = true;
+
+      eyesClosedMs = 0;
+      headDroppedMs = 0;
+      noFaceMs = 0;
+      updateMetersUI();
+      setStatus("", "Stopped");
+      releaseWakeLock();
+      setMessage("Session paused. Your study clock is preserved until you refresh.");
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (isRunning) {
+        stopGuard();
+      } else {
+        startGuard();
+      }
+    });
+
+    recalibrateBtn.addEventListener("click", () => {
+      baselinePitchDeg = null;
+      calibrationSamples = [];
+      headDroppedMs = 0;
+      setMessage("Posture recalibrated to your current sitting angle.");
+    });
+
+    // ---------------------------------------------------------
+    // 7. Slider & UI Updaters
+    // ---------------------------------------------------------
+    function updateThresholdFromSlider() {
+      const val = parseFloat(timerSlider.value);
+      eyesThresholdMs = val * 1000;
+      headThresholdMs = (val + 0.5) * 1000;
+      sliderValue.textContent = `Eyes: ${val.toFixed(1)}s | Head: ${(val + 0.5).toFixed(1)}s`;
+      updateMetersUI();
+    }
+
+    timerSlider.addEventListener("input", updateThresholdFromSlider);
+    updateThresholdFromSlider();
+
+    function updateMetersUI() {
+      const eyeSec = (eyesClosedMs / 1000).toFixed(1);
+      const eyeMax = (eyesThresholdMs / 1000).toFixed(1);
+      const eyePct = Math.min(100, (eyesClosedMs / eyesThresholdMs) * 100);
+      eyeTimerLabel.textContent = `${eyeSec} / ${eyeMax}s`;
+      eyeBar.style.width = `${eyePct}%`;
+      eyeBar.classList.toggle("danger", eyePct >= 75);
+
+      const headSec = (headDroppedMs / 1000).toFixed(1);
+      const headMax = (headThresholdMs / 1000).toFixed(1);
+      const headPct = Math.min(100, (headDroppedMs / headThresholdMs) * 100);
+      headTimerLabel.textContent = `${headSec} / ${headMax}s`;
+      headBar.style.width = `${headPct}%`;
+      headBar.classList.toggle("danger", headPct >= 75);
+    }
+
+    function setStatus(stateClass, label) {
+      statusBadge.className = "status-badge" + (stateClass ? ` ${stateClass}` : "");
+      videoCard.className = "video-card" + (stateClass ? ` ${stateClass}` : "");
+      statusText.textContent = label;
+    }
+
+    function updateClockUI() {
+      const totalSec = Math.floor(activeStudyMs / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      studyClockEl.textContent = `${h}:${m}:${s}`;
+    }
+
+    function setMessage(text, isError = false) {
+      messageLine.textContent = text;
+      messageLine.classList.toggle("error", isError);
+    }
+  </script>
+</body>
+</html>
